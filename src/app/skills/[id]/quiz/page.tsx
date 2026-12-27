@@ -62,7 +62,7 @@ export default function QuizPage() {
         try {
             const data = await api.quiz.generate({ skill_id: id, num_questions: 5 })
             setQuestions(data.questions)
-            toast.success(`Quiz generated with ${data.questions.length} questions!`)
+            toast.success(`${data.questions.length} questions based on ${data.grounded ? 'your documents' : 'your topic only'}.`)
         } catch (error) {
             const message = errorMessage(error, 'Failed to generate quiz. Please try again.')
             setGenerationError(message)

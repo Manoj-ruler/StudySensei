@@ -158,12 +158,12 @@ export default function AnalyticsDashboard({ skillId }: AnalyticsProps) {
                         </div>
                         <p className="text-gray-500 text-sm font-medium uppercase tracking-wider mb-2">Average Score</p>
                         <p className="text-4xl font-mono font-bold text-gray-800 group-hover:text-pink-600 transition-colors">
-                            {!summary.combined_avg_score || isNaN(summary.combined_avg_score) ? 'N/A' : `${(summary.combined_avg_score * 100).toFixed(0)}%`}
+                            {summary.combined_avg_score == null || isNaN(summary.combined_avg_score) ? 'N/A' : `${(summary.combined_avg_score * 100).toFixed(0)}%`}
                         </p>
                         <div className="mt-4 h-1 w-full bg-gray-100 rounded-full overflow-hidden">
                             <div
                                 className="h-full bg-gradient-to-r from-pink-500 to-orange-400 transition-all duration-500"
-                                style={{ width: `${!summary.combined_avg_score || isNaN(summary.combined_avg_score) ? 0 : summary.combined_avg_score * 100}%` }}
+                                style={{ width: `${summary.combined_avg_score == null || isNaN(summary.combined_avg_score) ? 0 : summary.combined_avg_score * 100}%` }}
                             />
                         </div>
                     </GlassPanel>

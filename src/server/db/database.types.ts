@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      file_cleanup: {
+        Row: { path: string; queued_at: string }
+        Insert: { path: string; queued_at?: string }
+        Update: { queued_at?: string }
+        Relationships: []
+      }
       changelog: {
         Row: {
           created_at: string
@@ -920,6 +926,20 @@ export type Database = {
       }
     }
     Functions: {
+      save_plan: { Args: { p_skill: string; p_markdown: string; p_tasks: Json }; Returns: undefined }
+      skill_summary: { Args: { p_skill: string }; Returns: Json }
+      claim_document: {
+        Args: { p_id?: string }
+        Returns: { id: string; token: string; start_index: number; digest: string | null; attempt: number; filename: string; storage_path: string | null; user_id: string; skill_id: string }[]
+      }
+      checkpoint_document: {
+        Args: { p_id: string; p_token: string; p_digest: string; p_batch: Json; p_pages: number | null; p_done: boolean; p_failure?: string; p_retry?: boolean }
+        Returns: boolean
+      }
+      study_excerpts: {
+        Args: { p_skill: string; p_docs: string[]; p_budget: number }
+        Returns: { document_id: string; filename: string; page_number: number | null; content: string }[]
+      }
       answer_quiz_question: {
         Args: { p_answer: number; p_question_id: string }
         Returns: {

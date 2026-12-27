@@ -1,3 +1,4 @@
+import { MaterialError } from '@/server/learning/material'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { withUser } from '@/server/auth/require-user'
@@ -31,6 +32,7 @@ export const POST = withUser(async (request, { user, supabase }) => {
         })
         return NextResponse.json({ question }, { status: 201 })
     } catch (error) {
+        if (error instanceof MaterialError) return apiError(409, 'BAD_REQUEST', error.message)
         if (error instanceof CodingError) {
             return apiError(error.status, statusCode(error.status), error.message)
         }

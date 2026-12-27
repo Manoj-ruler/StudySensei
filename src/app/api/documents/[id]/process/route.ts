@@ -32,12 +32,14 @@ export const POST = withUser<RouteContext>(async (_request, { supabase }, { para
     }
 
     // Mark it now so the client sees the change on its next poll.
-    await supabase
+    const claimed = await supabase
         .from('documents')
         .update({ status: 'processing', error_message: null })
         .eq('id', document.id)
+        .neq('status', 'processing').select('id').maybeSingle()
+    if (claimed.error || !claimed.data) return apiError(409, 'BAD_REQUEST', 'Could not start processing.')
 
-    after(() => ingestDocument(supabase, document.id))
+    after(() => ingestDocument(document.id))
 
     return NextResponse.json({ status: 'processing' }, { status: 202 })
 })

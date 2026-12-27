@@ -164,8 +164,22 @@ export default function Dashboard() {
                 }
             }
 
-            // Generate roadmap with whatever uploaded successfully
-            await generateRoadmap(uploadedDocIds)
+            if (uploadedDocIds.length !== files.length) throw new Error('Review your uploads before generating a roadmap.')
+            const deadline = Date.now() + 120_000
+            while (Date.now() < deadline) {
+                const { data, error } = await supabase.from('documents').select('id,status,error_message')
+                    .eq('skill_id', createdSkillId).in('id', uploadedDocIds)
+                if (error || data.length !== uploadedDocIds.length) throw new Error('Could not verify your uploads.')
+                const failed = data.find(d => d.status === 'failed')
+                if (failed) throw new Error(failed.error_message || 'A document failed to process.')
+                if (data.every(d => d.status === 'ready')) return await generateRoadmap(uploadedDocIds)
+                await new Promise(resolve => setTimeout(resolve, 3000))
+            }
+            throw new Error('Processing continues in the background. Generate your roadmap when all files are ready.')
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Please check your uploads.', 8000)
+            setShowDocumentPrompt(false)
+            router.push('/skills/' + createdSkillId + '/roadmap')
         } finally {
             setUploadingDocs(false)
         }
@@ -176,8 +190,8 @@ export default function Dashboard() {
 
         setGeneratingRoadmap(true)
         try {
-            await api.roadmap.generate({ skill_id: createdSkillId, document_ids: documentIds })
-            toast.success('Roadmap generated successfully!')
+            const result = await api.roadmap.generate({ skill_id: createdSkillId, document_ids: documentIds })
+            toast.success(result.grounded ? 'Roadmap generated from your documents.' : 'Roadmap generated from your topic only.')
         } catch (error) {
             toast.error(
                 `${errorMessage(error, 'Failed to generate roadmap.')} You can try again from the roadmap page.`,
@@ -608,7 +622,7 @@ export default function Dashboard() {
                             ) : uploadingDocs ? (
                                 <div className="flex flex-col items-center justify-center py-8">
                                     <Loader2 className="h-8 w-8 animate-spin text-purple-600 mb-4" />
-                                    <p className="text-sm text-gray-600 font-medium">Uploading documents...</p>
+                                    <p className="text-sm text-gray-600 font-medium">Uploading and processing your documents…</p>
                                 </div>
                             ) : (
                                 <>
@@ -668,7 +682,7 @@ export default function Dashboard() {
                                 <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                                     <p className="text-xs text-red-800 font-medium mb-1">⚠️ This action cannot be undone</p>
                                     <p className="text-xs text-red-600">
-                                        All related data will be permanently deleted:
+                                        Records will be deleted and uploaded files queued for permanent removal.
                                     </p>
                                     <ul className="text-xs text-red-600 mt-2 ml-4 list-disc space-y-0.5">
                                         <li>Documents and materials</li>

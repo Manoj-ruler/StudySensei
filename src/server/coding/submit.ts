@@ -76,14 +76,7 @@ export async function evaluateSubmission(
     const passedTests = results.filter((result) => result.passed).length
     const slowest = Math.max(0, ...executions.map((execution) => execution.timeMs ?? 0))
 
-    // Before recording this run: has the learner already solved this challenge?
-    const { count: earlierPasses } = await admin
-        .from('code_submissions')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('question_id', question.id)
-        .eq('status', 'passed')
-
+    // award_solution records the first pass in the same transaction.
     const { error: saveError } = await admin.from('code_submissions').insert({
         user_id: user.id,
         question_id: question.id,
@@ -96,20 +89,7 @@ export async function evaluateSubmission(
         // Already stripped of hidden inputs and outputs by gradeCase().
         results: JSON.parse(JSON.stringify(results)),
     })
-    if (saveError) console.error('Submission could not be saved:', saveError.message)
-
-    // One progress record per challenge, on the first passing submission.
-    if (status === 'passed' && (earlierPasses ?? 0) === 0 && question.skill_id) {
-        const { error: progressError } = await admin.from('progress_metrics').insert({
-            user_id: user.id,
-            skill_id: question.skill_id,
-            activity_type: 'code',
-            score: passedTests,
-            max_score: results.length,
-            metadata: { question_id: question.id, language: input.language },
-        })
-        if (progressError) console.error('Progress record could not be saved:', progressError.message)
-    }
+    if (saveError) throw new CodingError('Your result could not be saved. Please submit again.', 500)
 
     return { status, passed_tests: passedTests, total_tests: results.length, results }
 }

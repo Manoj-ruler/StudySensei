@@ -104,6 +104,7 @@ export async function prepareMentorTurn(input: MentorTurnInput): Promise<MentorT
     const { data: recent } = await supabase
         .from('messages')
         .select('role, content')
+        .eq('mode', mode)
         .eq('chat_id', chatId)
         .order('created_at', { ascending: false })
         .limit(mentorConfig.historyMessages)

@@ -159,24 +159,11 @@ export async function generateRoadmap(
         })
     })
 
-    const { error: deleteError } = await supabase
-        .from('learning_tasks')
-        .delete()
-        .eq('skill_id', skill.id)
-        .eq('auto_generated', true)
-    if (deleteError) {
-        console.error('Roadmap task cleanup failed:', deleteError.message)
-        throw new RoadmapError('The roadmap could not be saved. Please try again.', 500)
-    }
-
-    const { error: insertError } = await supabase.from('learning_tasks').insert(rows)
-    if (insertError) {
-        console.error('Roadmap task insert failed:', insertError.message)
-        throw new RoadmapError('The roadmap could not be saved. Please try again.', 500)
-    }
-
     const markdown = toMarkdown(skill.title, { summary: roadmap.summary, phases })
-    await supabase.from('skills').update({ roadmap: markdown }).eq('id', skill.id)
+    const { error } = await supabase.rpc('save_plan', {
+        p_skill: skill.id, p_markdown: markdown, p_tasks: rows,
+    })
+    if (error) throw new RoadmapError('The roadmap could not be saved. Please try again.', 500)
 
     return { roadmap: markdown, task_count: rows.length, grounded: material.text !== null }
 }

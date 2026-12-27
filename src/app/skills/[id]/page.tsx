@@ -525,6 +525,9 @@ _${message}_` : message,
                                                 </div>
                                             )}
 
+                                            {msg.role === 'assistant' && !sending && !msg.sources?.length && (
+                                                <p className="text-xs mt-2 text-gray-500">No document sources cited. Check this answer against your notes.</p>
+                                            )}
                                             {msg.sources && msg.sources.length > 0 && (
                                                 <div className="mt-4 pt-4 border-t border-gray-200">
                                                     <p className="text-xs uppercase tracking-wider mb-2 opacity-60">Sources</p>

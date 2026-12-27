@@ -12,7 +12,12 @@ export const GET = withUser<RouteContext>(async (_request, { supabase }, { param
     const skillId = z.uuid().safeParse((await params).skillId)
     if (!skillId.success) return apiError(400, 'BAD_REQUEST', 'Invalid skill id.')
 
-    const analytics = await skillAnalytics(supabase, skillId.data)
+    let analytics
+    try {
+        analytics = await skillAnalytics(supabase, skillId.data)
+    } catch {
+        return apiError(503, 'UNAVAILABLE', 'Could not load progress. Please retry.')
+    }
     if (!analytics) return apiError(404, 'NOT_FOUND', 'Skill not found.')
 
     return NextResponse.json(analytics)

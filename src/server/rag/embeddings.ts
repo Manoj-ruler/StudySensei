@@ -32,7 +32,7 @@ class GeminiApiError extends Error {
 
 /** Longest single wait for a rate limit to clear (the free tier resets every minute). */
 const MAX_RETRY_WAIT_MS = 70_000
-const MAX_ATTEMPTS = 5
+const MAX_ATTEMPTS = 2
 
 /**
  * LangChain Embeddings backed by the Gemini embedding API.
@@ -83,6 +83,7 @@ export class GeminiEmbeddings extends Embeddings {
     private async postOnce<T>(method: string, body: unknown): Promise<T> {
         const response = await fetch(`${API_ROOT}/models/${aiConfig.embeddingModel}:${method}`, {
             method: 'POST',
+            signal: AbortSignal.timeout(20_000),
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiConfig.apiKey },
             body: JSON.stringify(body),
         })

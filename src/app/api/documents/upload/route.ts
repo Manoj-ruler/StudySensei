@@ -98,7 +98,7 @@ export const POST = withUser(async (request, { user, supabase }) => {
 
     // Respond immediately; the client polls the document status while this runs.
     // Ingestion checks the content itself (a real PDF, extractable text).
-    after(() => ingestDocument(supabase, document.id))
+    after(() => ingestDocument(document.id))
 
     return NextResponse.json({ document_id: document.id }, { status: 201 })
 })

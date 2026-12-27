@@ -77,6 +77,7 @@ export interface QuizQuestion {
 }
 
 export interface QuizGenerateRequest {
+    task_id?: string
     skill_id: string
     num_questions: number
 }
@@ -135,6 +136,7 @@ export interface CodingQuestion {
 }
 
 export interface GenerateQuestionRequest {
+    task_id?: string
     skill_id: string
     topic: string
     difficulty: 'Easy' | 'Medium' | 'Hard'

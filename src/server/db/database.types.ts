@@ -201,6 +201,8 @@ export type Database = {
       }
       coding_questions: {
         Row: {
+          task_id: string | null
+          topic: string | null
           created_at: string
           description: string
           difficulty: string | null
@@ -209,6 +211,8 @@ export type Database = {
           title: string
         }
         Insert: {
+          task_id?: string | null
+          topic?: string | null
           created_at?: string
           description: string
           difficulty?: string | null
@@ -217,6 +221,8 @@ export type Database = {
           title: string
         }
         Update: {
+          task_id?: string | null
+          topic?: string | null
           created_at?: string
           description?: string
           difficulty?: string | null
@@ -658,6 +664,9 @@ export type Database = {
       }
       quizzes: {
         Row: {
+          task_id: string | null
+          topic: string | null
+          difficulty: string | null
           completed_at: string | null
           created_at: string
           id: string
@@ -668,6 +677,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          task_id?: string | null
+          topic?: string | null
+          difficulty?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -678,6 +690,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          task_id?: string | null
+          topic?: string | null
+          difficulty?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -926,6 +941,10 @@ export type Database = {
       }
     }
     Functions: {
+      store_assessment: {
+        Args: { p_owner: string; p_skill: string; p_task: string | null; p_kind: string; p_topic: string; p_level: string; p_title: string; p_description: string; p_items: Json }
+        Returns: Json
+      }
       save_plan: { Args: { p_skill: string; p_markdown: string; p_tasks: Json }; Returns: undefined }
       skill_summary: { Args: { p_skill: string }; Returns: Json }
       claim_document: {

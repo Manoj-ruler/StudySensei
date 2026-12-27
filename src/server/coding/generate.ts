@@ -1,4 +1,5 @@
 import 'server-only'
+import { assessmentTask } from '@/server/learning/task'
 import { ChatPromptTemplate } from '@langchain/core/prompts'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -75,7 +76,7 @@ const challengePrompt = ChatPromptTemplate.fromMessages([
 export async function generateChallenge(
     supabase: Client,
     user: User,
-    input: { skillId: string; topic: string; difficulty: Difficulty }
+    input: { taskId?: string; skillId: string; topic: string; difficulty: Difficulty }
 ): Promise<CodingQuestion> {
     const { data: skill } = await supabase
         .from('skills')
@@ -87,6 +88,8 @@ export async function generateChallenge(
         throw new CodingError('Coding challenges are only available for technical skills.', 400)
     }
 
+    const task = await assessmentTask(supabase, skill.id, 'challenge', input.taskId)
+    const topic = task?.topic ?? input.topic
     const admin = adminClient()
 
     const material = await sampleStudyMaterial(supabase, skill.id, { maxExcerpts: 4, maxCharacters: 3500 })
@@ -96,7 +99,7 @@ export async function generateChallenge(
         generated = await challengePrompt
             .pipe(structuredModel(generatedChallengeSchema, { temperature: 0.7, maxOutputTokens: 4096 }))
             .invoke({
-                topic: input.topic.slice(0, 200),
+                topic: task ? skill.title + ' — ' + topic + ': ' + task.title : topic.slice(0, 200),
                 difficulty: input.difficulty,
                 skill_description: skill.description ? ` Learner's goal: "${skill.description}".` : '',
                 material_section: material.text
@@ -184,32 +187,11 @@ export async function generateChallenge(
         .join('\n\n')
     const description = [generated.description.trim(), '## Examples', examples].join('\n\n')
 
-    const { data: question, error: questionError } = await admin
-        .from('coding_questions')
-        .insert({
-            skill_id: skill.id,
-            title: generated.title.trim().slice(0, 200),
-            description,
-            difficulty: input.difficulty,
-        })
-        .select('id, title, description, difficulty')
-        .single()
-    if (questionError || !question) {
-        console.error('Challenge insert failed:', questionError?.message)
-        throw new CodingError('The challenge could not be saved. Please try again.', 500)
-    }
-
-    const { error: casesError } = await admin.from('test_cases').insert(
-        testCases
-            // Visible cases first.
-            .sort((a, b) => Number(a.is_hidden) - Number(b.is_hidden))
-            .map((test, index) => ({ question_id: question.id, ...test, position: index + 1 }))
-    )
-    if (casesError) {
-        await admin.from('coding_questions').delete().eq('id', question.id)
-        console.error('Test case insert failed:', casesError.message)
-        throw new CodingError('The challenge could not be saved. Please try again.', 500)
-    }
-
-    return question
+    const { data, error } = await admin.rpc('store_assessment', {
+        p_owner: user.id, p_skill: skill.id, p_task: task?.id ?? null, p_kind: 'challenge',
+        p_topic: topic, p_level: input.difficulty, p_title: generated.title.trim().slice(0, 200),
+        p_description: description, p_items: testCases.sort((a,b) => Number(a.is_hidden) - Number(b.is_hidden)),
+    })
+    if (error || !data) throw new CodingError('The challenge could not be saved. Please try again.', 500)
+    return data as unknown as CodingQuestion
 }

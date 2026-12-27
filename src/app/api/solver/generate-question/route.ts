@@ -11,6 +11,7 @@ export const maxDuration = 120
 
 const bodySchema = z.object({
     skill_id: z.uuid(),
+    task_id: z.uuid().optional(),
     topic: z.string().trim().min(1).max(200),
     difficulty: z.enum(['Easy', 'Medium', 'Hard']),
 })
@@ -27,6 +28,7 @@ export const POST = withUser(async (request, { user, supabase }) => {
     try {
         const question = await generateChallenge(supabase, user, {
             skillId: body.data.skill_id,
+            taskId: body.data.task_id,
             topic: body.data.topic,
             difficulty: body.data.difficulty,
         })

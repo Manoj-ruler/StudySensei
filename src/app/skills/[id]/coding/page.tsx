@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import CodeEditor from '@/components/CodeEditor'
 import { createClient } from '@/utils/supabase/client'
 import {
@@ -46,6 +46,7 @@ type Difficulty = (typeof DIFFICULTIES)[number]
 
 export default function CodingPage() {
     const params = useParams()
+    const taskId = useSearchParams().get('task') ?? undefined
     const id = params.id as string // Skill ID
 
     // State
@@ -74,22 +75,23 @@ export default function CodingPage() {
     useEffect(() => {
         let cancelled = false
         // Latest question for this skill, if one exists
-        supabase
+        const query = supabase
             .from('coding_questions')
             .select('id, title, description, difficulty')
             .eq('skill_id', id)
-            .order('created_at', { ascending: false })
+        if (taskId) query.eq('task_id', taskId)
+        query.order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle()
             .then(({ data }) => {
                 if (cancelled) return
-                if (data) setQuestion(data)
+                setQuestion(data ?? null)
                 setLoading(false)
             })
         return () => {
             cancelled = true
         }
-    }, [id, supabase])
+    }, [id, supabase, taskId])
 
     const generateQuestion = async () => {
         setGenerating(true)
@@ -101,6 +103,7 @@ export default function CodingPage() {
             const { question: generated } = await api.solver.generateQuestion({
                 skill_id: id,
                 topic,
+                task_id: taskId,
                 difficulty
             })
             setQuestion(generated)

@@ -33,8 +33,8 @@ const TYPE_LABEL: Record<RoadmapTaskType, { label: string; icon: typeof BookOpen
 
 /** Where a task's action button leads: the quiz, the code editor, or the mentor with a prefilled question. */
 function taskAction(skillId: string, task: RoadmapTask): { href: string; label: string } {
-    if (task.task_type === 'quiz') return { href: `/skills/${skillId}/quiz`, label: 'Take a quiz' }
-    if (task.task_type === 'challenge') return { href: `/skills/${skillId}/coding`, label: 'Open editor' }
+    if (task.task_type === 'quiz') return { href: `/skills/${skillId}/quiz?task=${task.id}`, label: 'Take a quiz' }
+    if (task.task_type === 'challenge') return { href: `/skills/${skillId}/coding?task=${task.id}`, label: 'Open editor' }
     const practising = task.task_type === 'practice' || task.task_type === 'project'
     const message = practising
         ? `Coach me through this task: "${task.title}". ${task.description ?? ''}`
@@ -110,6 +110,7 @@ export default function RoadmapTasks({ skillId, tasks, onToggle }: RoadmapTasksP
                                         <li key={task.id} className="px-6 py-4 flex items-start gap-4">
                                             <button
                                                 onClick={() => onToggle(task, !done)}
+                                                disabled={task.task_type === 'quiz' || task.task_type === 'challenge'}
                                                 role="checkbox"
                                                 aria-checked={done}
                                                 aria-label={`Mark "${task.title}" as ${done ? 'not done' : 'done'}`}
@@ -136,6 +137,8 @@ export default function RoadmapTasks({ skillId, tasks, onToggle }: RoadmapTasksP
                                                         {type.label}
                                                     </span>
                                                 </div>
+                                                {task.task_type === 'quiz' && <p className="text-sm text-gray-600">Score 80% to complete this task.</p>}
+                                                {task.task_type === 'challenge' && <p className="text-sm text-gray-600">Pass all tests to complete this task.</p>}
                                                 {task.description && (
                                                     <p className="text-sm text-gray-600 leading-relaxed">
                                                         {task.description}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { Loader2, CheckCircle, XCircle, ArrowRight, RefreshCw, ChevronLeft, ChevronDown, ChevronUp, Clock, Award, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import DashboardHeader from '@/components/DashboardHeader'
@@ -12,6 +12,7 @@ import type { PastQuiz, QuizAnswerResponse, QuizQuestion as Question } from '@/l
 
 export default function QuizPage() {
     const params = useParams()
+    const taskId = useSearchParams().get('task') ?? undefined
     const id = params.id as string
 
     const [questions, setQuestions] = useState<Question[]>([])
@@ -60,7 +61,7 @@ export default function QuizPage() {
         setShowHistory(false)
 
         try {
-            const data = await api.quiz.generate({ skill_id: id, num_questions: 5 })
+            const data = await api.quiz.generate({ skill_id: id, num_questions: 5, task_id: taskId })
             setQuestions(data.questions)
             toast.success(`${data.questions.length} questions based on ${data.grounded ? 'your documents' : 'your topic only'}.`)
         } catch (error) {

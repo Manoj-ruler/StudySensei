@@ -1,4 +1,6 @@
 import 'server-only'
+import { adminClient } from '@/server/db/admin'
+import { assessmentTask } from '@/server/learning/task'
 import { ChatPromptTemplate } from '@langchain/core/prompts'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -97,7 +99,8 @@ export async function generateQuiz(
     supabase: Client,
     user: User,
     skillId: string,
-    count: number
+    count: number,
+    taskId?: string
 ): Promise<{ quiz_id: string; questions: QuizQuestion[]; grounded: boolean }> {
     const { data: skill } = await supabase
         .from('skills')
@@ -106,6 +109,8 @@ export async function generateQuiz(
         .maybeSingle()
     if (!skill) throw new QuizError('Skill not found.', 404)
 
+    const task = await assessmentTask(supabase, skill.id, 'quiz', taskId)
+    const topic = task?.topic ?? skill.title
     const material = await sampleStudyMaterial(supabase, skill.id, {
         maxExcerpts: 10,
         maxCharacters: 9000,
@@ -116,7 +121,7 @@ export async function generateQuiz(
         const result = await quizPrompt
             .pipe(structuredModel(generatedQuizSchema, { temperature: 0.6, maxOutputTokens: 4096 }))
             .invoke({
-                skill_title: skill.title,
+                skill_title: task ? skill.title + ' — assess only ' + topic + ': ' + task.title : skill.title,
                 skill_description: skill.description ? ` Learner's goal: "${skill.description}".` : '',
                 material_section: material.text
                     ? `Base the questions on this study material from the learner's documents:\n<material>\n${material.text}\n</material>`
@@ -132,46 +137,11 @@ export async function generateQuiz(
         throw new QuizError('The quiz could not be generated right now. Please try again.', 502)
     }
 
-    const { data: quiz, error: quizError } = await supabase
-        .from('quizzes')
-        .insert({ user_id: user.id, skill_id: skill.id, total_questions: generated.length })
-        .select('id')
-        .single()
-    if (quizError || !quiz) {
-        console.error('Quiz insert failed:', quizError?.message)
-        throw new QuizError('The quiz could not be saved. Please try again.', 500)
-    }
-
-    const { data: saved, error: questionsError } = await supabase
-        .from('quiz_questions')
-        .insert(
-            generated.map((question, index) => ({
-                quiz_id: quiz.id,
-                skill_id: skill.id,
-                question: question.question.trim(),
-                options: question.options,
-                correct_answer: question.correct_answer,
-                explanation: question.explanation.trim(),
-                position: index + 1,
-            }))
-        )
-        // The answer key is deliberately not selected (and not readable by clients).
-        .select('id, question, options, position')
-    if (questionsError || !saved) {
-        await supabase.from('quizzes').delete().eq('id', quiz.id)
-        console.error('Quiz questions insert failed:', questionsError?.message)
-        throw new QuizError('The quiz could not be saved. Please try again.', 500)
-    }
-
-    return {
-        quiz_id: quiz.id,
-        grounded: material.text !== null,
-        questions: saved
-            .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-            .map((row) => ({
-                id: row.id,
-                question: row.question,
-                options: row.options as string[],
-            })),
-    }
+    const { data, error } = await adminClient().rpc('store_assessment', {
+        p_owner: user.id, p_skill: skill.id, p_task: task?.id ?? null, p_kind: 'quiz',
+        p_topic: topic, p_level: 'Mixed', p_title: '', p_description: '', p_items: generated,
+    })
+    if (error || !data) throw new QuizError('The quiz could not be saved. Please try again.', 500)
+    const saved = data as unknown as { quiz_id: string; questions: QuizQuestion[] }
+    return { ...saved, grounded: material.text !== null }
 }

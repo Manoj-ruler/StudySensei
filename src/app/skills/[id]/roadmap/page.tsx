@@ -263,7 +263,7 @@ export default function RoadmapPage() {
         const { error } = await supabase
             .from('learning_tasks')
             .update({ status, progress_percentage: done ? 100 : 0 })
-            .eq('id', task.id)
+            .eq('id', task.id).select('id').single()
         if (error) {
             setTasks(prev => prev.map(t => (t.id === task.id ? { ...t, status: task.status } : t)))
             toast.error('Could not save your progress. Please try again.')

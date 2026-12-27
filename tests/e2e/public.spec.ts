@@ -106,3 +106,7 @@ test('the content security policy blocks remote images and scripts in the page',
     expect(blocked.some((directive) => directive.startsWith('img-src'))).toBe(true)
     expect(blocked.some((directive) => directive.startsWith('script-src'))).toBe(true)
 })
+
+test("background jobs require scheduler authorization", async ({ request }) => {
+    expect((await request.get("/api/jobs")).status()).toBe(401)
+})

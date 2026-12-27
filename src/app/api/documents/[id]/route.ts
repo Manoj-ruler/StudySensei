@@ -20,8 +20,7 @@ export const DELETE = withUser<RouteContext>(async (_request, { supabase }, { pa
         .maybeSingle()
     if (!document) return apiError(404, 'NOT_FOUND', 'Document not found.')
 
-    // Row first: its chunks cascade, and a failed file removal then only
-    // leaves an unreferenced file rather than a document that cannot be opened.
+    // A database trigger retains the cleanup path for retries if Storage is unavailable.
     const { error } = await supabase.from('documents').delete().eq('id', document.id)
     if (error) {
         console.error('Document delete failed:', error.message)

@@ -26,13 +26,13 @@ export const POST = withUser(async (request, { user, supabase }) => {
     }
 
     try {
-        const question = await generateChallenge(supabase, user, {
+        const { question, grounded } = await generateChallenge(supabase, user, {
             skillId: body.data.skill_id,
             taskId: body.data.task_id,
             topic: body.data.topic,
             difficulty: body.data.difficulty,
         })
-        return NextResponse.json({ question }, { status: 201 })
+        return NextResponse.json({ question, grounded }, { status: 201 })
     } catch (error) {
         if (error instanceof MaterialError) return apiError(409, 'BAD_REQUEST', error.message)
         if (error instanceof CodingError) {

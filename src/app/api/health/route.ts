@@ -16,6 +16,7 @@ export function GET() {
         supabase_url: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
         supabase_anon_key: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
         supabase_service_role_key: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+        scheduler_secret: Boolean(process.env.CRON_SECRET),
         gemini_api_key: Boolean(process.env.GOOGLE_API_KEY),
         sandbox_provider:
             (SANDBOX_PROVIDERS as readonly string[]).includes(sandbox) &&

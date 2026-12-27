@@ -13,6 +13,8 @@ export default defineConfig({
     },
     test: {
         environment: 'node',
+        // PGlite loads a PostgreSQL runtime per worker. Bound peak memory on CI.
+        maxWorkers: 2,
         include: ['tests/**/*.test.ts'],
         // Browser tests run with Playwright (npm run test:e2e).
         exclude: ['tests/e2e/**', 'node_modules/**'],

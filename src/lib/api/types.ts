@@ -145,6 +145,7 @@ export interface GenerateQuestionRequest {
 }
 
 export interface GenerateQuestionResponse {
+    grounded: boolean
     question: CodingQuestion
 }
 

@@ -78,7 +78,7 @@ export async function generateChallenge(
     supabase: Client,
     user: User,
     input: { taskId?: string; skillId: string; topic: string; difficulty: Difficulty | 'Auto' }
-): Promise<CodingQuestion> {
+): Promise<{ question: CodingQuestion; grounded: boolean }> {
     const { data: skill } = await supabase
         .from('skills')
         .select('id, title, description, is_technical')
@@ -198,5 +198,5 @@ export async function generateChallenge(
         p_description: description, p_items: testCases.sort((a,b) => Number(a.is_hidden) - Number(b.is_hidden)),
     })
     if (error || !data) throw new CodingError('The challenge could not be saved. Please try again.', 500)
-    return data as unknown as CodingQuestion
+    return { question: data as unknown as CodingQuestion, grounded: material.text !== null }
 }

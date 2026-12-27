@@ -148,11 +148,11 @@ export async function embedChunks(texts: string[]): Promise<number[][]> {
         return await new GeminiEmbeddings({ taskType: 'RETRIEVAL_DOCUMENT' }).embedDocuments(texts)
     } catch (error) {
         if (error instanceof GeminiApiError && error.status === 429) {
-            throw new DocumentProcessingError(
-                error.dailyQuotaExhausted
-                    ? "Today's embedding quota is used up. Try again tomorrow."
-                    : 'The embedding service is busy. Please retry in a minute.'
-            )
+            if (error.dailyQuotaExhausted) {
+                throw new DocumentProcessingError("Today's embedding quota is used up. Try again tomorrow.")
+            }
+            // The worker requeues temporary limits without losing completed batches.
+            throw new Error('Embedding capacity temporarily exhausted.')
         }
         throw error
     }

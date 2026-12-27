@@ -100,7 +100,7 @@ export default function CodingPage() {
             const { data: skill } = await supabase.from('skills').select('title').eq('id', id).single()
             const topic = skill?.title || "Python Basics"
 
-            const { question: generated } = await api.solver.generateQuestion({
+            const { question: generated, grounded } = await api.solver.generateQuestion({
                 skill_id: id,
                 topic,
                 task_id: taskId,
@@ -108,7 +108,7 @@ export default function CodingPage() {
             })
             setQuestion(generated)
             setResults(null)
-            toast.success("New coding challenge generated!")
+            toast.success(grounded ? 'Challenge generated with document excerpts.' : 'Challenge generated from your topic only.')
         } catch (error) {
             toast.error(errorMessage(error, "Failed to generate question. Please try again."))
         } finally {

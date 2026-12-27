@@ -76,4 +76,43 @@ test.describe('signed in', () => {
         // A fresh, signed-out context is still refused outright.
         expect((await request.get(`/api/analytics/skill/${unknown}`)).status()).toBe(401)
     })
+
+    test('use uploaded notes for a roadmap, take a linked quiz and review progress', async ({ page }) => {
+        test.skip(process.env.E2E_LEARNING !== '1', 'Opt in only on staging with real model access.')
+        test.setTimeout(300_000)
+        const title = 'Python loop practice ' + Date.now()
+        await page.getByRole('button', { name: 'Create Skill' }).click()
+        await page.getByPlaceholder('e.g. Quantum Physics').fill(title)
+        await page.getByRole('button', { name: 'Create Path' }).click()
+        await expect(page.getByRole('heading', { name: 'Upload Learning Materials?' })).toBeVisible()
+        try {
+            const plan = page.waitForResponse(r => r.url().endsWith('/api/roadmap/generate'), { timeout: 185_000 })
+            await page.locator('input[type=file]').setInputFiles({
+                name: 'loops.txt', mimeType: 'text/plain',
+                buffer: Buffer.from('Python for loops visit each item in a sequence. Range excludes its upper bound. Break exits the loop. Continue skips to the next iteration. A while loop repeats while its condition is true.'),
+            })
+            expect(await (await plan).json()).toMatchObject({ grounded: true })
+            await page.waitForURL('**/roadmap')
+            const analytics = page.url().replace('/roadmap', '/analytics')
+            await page.getByRole('link', { name: 'Take a quiz' }).first().click()
+            await expect(page).toHaveURL(/quiz\?task=/)
+            const generation = page.waitForResponse(r => r.url().endsWith('/api/quiz/generate'), { timeout: 75_000 })
+            await page.getByRole('button', { name: 'Start Quiz' }).click()
+            const quiz = await (await generation).json()
+            expect(quiz.grounded).toBe(true)
+            expect(quiz.questions.length).toBeGreaterThan(0)
+            for (const question of quiz.questions) {
+                await page.getByRole('button', { name: question.options[0], exact: true }).first().click()
+                await page.getByRole('button', { name: /Next Question|Finish Quiz/ }).click()
+            }
+            await expect(page.getByRole('heading', { name: 'Quiz Completed!' })).toBeVisible()
+            await page.goto(analytics)
+            await expect(page.getByText('What to practise next')).toBeVisible()
+        } finally {
+            await page.goto('/dashboard')
+            await page.getByRole('button', { name: 'Delete skill ' + title, exact: true }).click()
+            await page.getByRole('button', { name: 'Delete', exact: true }).click()
+            await expect(page.getByText('Skill Deleted Successfully')).toBeVisible()
+        }
+    })
 })

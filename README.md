@@ -14,7 +14,7 @@ pgvector · LangChain · Google Gemini · Judge0
 | **AI mentor** | Streams answers grounded in your uploaded documents, with numbered citations to file and page. Three modes: explain, coach (guides with questions instead of giving answers) and plan. Remembers the conversation and resumes it when you return. |
 | **Document-based learning (RAG)** | Upload PDF, TXT or MD. Text is extracted per page, split into chunks, embedded with Gemini and stored in Postgres with pgvector. Questions retrieve the most relevant chunks for that skill. |
 | **Quizzes** | Multiple-choice quizzes generated from your documents. Graded on the server: the browser never receives the answer key. |
-| **Roadmaps** | A phased plan tailored to your goal and material, stored as tasks you tick off, with per-phase and overall progress. |
+| **Roadmaps** | A phased plan tailored to your goal and material, with graded assessments, manual study tasks and progress by phase. |
 | **Coding challenges** | Generated problems with visible and hidden test cases. Submissions run in an isolated sandbox under time, memory and network limits. |
 | **Progress** | Quizzes taken, share of questions correct, challenges solved, roadmap progress. |
 
@@ -45,11 +45,10 @@ Supabase Postgres + pgvector      Google Gemini             Judge0 sandbox
 Two rules shape the code:
 
 1. **The server acts as the signed-in user.** Route handlers use a Supabase
-   client carrying the user's session, so row level security applies to every
-   query. A user id is never accepted from a request body.
+   client carrying the user's session to check ownership. A user id is never accepted from a request body.
 2. **The service-role key is used only where the user must not have the access
-   themselves:** reading hidden test cases for grading, and writing challenges,
-   graded submissions and progress records. It lives in `src/server/db/admin.ts`.
+   themselves:** background ingestion and cleanup, storing assessments, reading hidden
+   test cases and recording graded submissions. It lives in `src/server/db/admin.ts`.
 
 ### The RAG pipeline
 
@@ -105,8 +104,8 @@ npm ci
 cp env.template .env.local
 ```
 
-Fill in `.env.local`. `env.template` documents every variable. The two secrets
-(`SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_API_KEY`) must never get a `NEXT_PUBLIC_`
+Fill in `.env.local`. `env.template` documents every variable. Server secrets
+(`SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_API_KEY`, `CRON_SECRET`) must never get a `NEXT_PUBLIC_`
 prefix.
 
 ### 3. Set up the database
@@ -122,6 +121,13 @@ Run the files in `supabase/migrations/` **in order** in the Supabase SQL editor.
 | `0005` | Coding challenge integrity |
 | `0006` | Rate limiting and input length limits |
 | `0007` | Storage size and type limits |
+| `0008` | Document leases, ingestion checkpoints, file cleanup and balanced sampling |
+| `0009` | Atomic roadmap replacement, history, scoring and summaries |
+| `0010` | Task-linked assessment creation and grading triggers |
+| `0011` | Topic results and phase unlocking |
+| `0012` | Restrict graded progress and worker writes to trusted operations |
+
+For an existing installation through 0007, take a backup and apply 0008–0012 in order during a coordinated rollout. Migration 0012 removes direct quiz inserts used by older servers. Drain old servers first. See [Operations and evaluation](OPERATIONS.md).
 
 On a new project, also enable the `vector` extension (the baseline does this)
 and, under Authentication, enable the Email and Google providers and add
@@ -194,6 +200,8 @@ npx supabase gen types typescript --project-id <project-ref> --schema public > s
 
 ## Deployment
 
+Schedule the authenticated [background worker](OPERATIONS.md) every minute on every deployment that accepts uploads. Without a scheduler, long jobs can stall and queued files will remain in storage.
+
 ### Vercel
 
 1. Import the repository.
@@ -215,6 +223,7 @@ docker build \
 
 docker run -p 3000:3000 \
   -e SUPABASE_SERVICE_ROLE_KEY=... \
+  -e CRON_SECRET=... \
   -e GOOGLE_API_KEY=... \
   studysensei
 ```
@@ -242,8 +251,7 @@ monitoring service.
   minute, so long documents take several minutes to process.
 - **Scanned PDFs are not supported.** There is no OCR; image-only documents
   fail with a clear message.
-- **Roadmap tasks are ticked off manually.** Finishing a quiz or challenge does
-  not complete the matching task automatically.
+- **Assessment completion** requires a linked quiz score of 80% or a challenge passing every test. Other tasks are manual. A free practice quiz does not complete a linked task.
 - **One coding challenge at a time** per skill is shown in the editor.
 - **Inline scripts are allowed by the Content Security Policy.** Removing that
   needs per-request nonces.

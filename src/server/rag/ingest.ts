@@ -24,13 +24,12 @@ async function processBatch(id?: string) {
         }
         const kind = documentKind(doc.filename)
         if (!kind) throw new DocumentProcessingError('This file type is not supported.')
-        if (!doc.storage_path) throw new DocumentProcessingError('The stored file is missing.')
 
         const { data: file, error: downloadError } = await db.storage
             .from(DOCUMENTS_BUCKET)
             .download(doc.storage_path)
         if (downloadError || !file) {
-            throw new DocumentProcessingError('The stored file could not be downloaded.')
+            throw new Error('The stored file could not be downloaded.')
         }
         if (file.size > MAX_DOCUMENT_BYTES) {
             throw new DocumentProcessingError('The file is too large to process.')
@@ -39,27 +38,33 @@ async function processBatch(id?: string) {
         const extracted = await extractDocument(new Uint8Array(await file.arrayBuffer()), kind)
         if (extracted.pages.length === 0) {
             throw new DocumentProcessingError(
-                'No text could be extracted. Scanned or image-only documents are not supported.'
+                'No text could be extracted. Scanned or image-only documents are not supported.',
             )
         }
 
         const chunks = await chunkPages(extracted.pages, ragConfig)
         if (chunks.length > ragConfig.maxChunksPerDocument) {
             throw new DocumentProcessingError(
-                `The document is too long to process (over ${ragConfig.maxChunksPerDocument} sections).`
+                `The document is too long to process (over ${ragConfig.maxChunksPerDocument} sections).`,
             )
         }
 
         if (!chunks.length) throw new DocumentProcessingError('No usable text found.')
         const digest = createHash('sha256').update(JSON.stringify(chunks)).digest('hex')
-        if (doc.digest && doc.digest !== digest) throw new DocumentProcessingError('File changed. Retry processing.')
+        if (doc.digest && doc.digest !== digest)
+            throw new DocumentProcessingError('File changed. Retry processing.')
         const batch = chunks.slice(doc.start_index, doc.start_index + ragConfig.embeddingBatchSize)
-        const vectors = await embedChunks(batch.map(chunk => chunk.content))
+        const vectors = await embedChunks(batch.map((chunk) => chunk.content))
         const done = doc.start_index + batch.length >= chunks.length
         const result = await db.rpc('checkpoint_document', {
-            ...lease, p_digest: digest, p_pages: extracted.pageCount, p_done: done,
+            ...lease,
+            p_digest: digest,
+            p_pages: extracted.pageCount,
+            p_done: done,
             p_batch: batch.map((chunk, i) => ({
-                page: chunk.pageNumber, content: chunk.content, vector: vectors[i],
+                page: chunk.pageNumber,
+                content: chunk.content,
+                vector: vectors[i],
             })),
         })
         if (result.error) throw result.error
@@ -67,7 +72,11 @@ async function processBatch(id?: string) {
     } catch (cause) {
         const permanent = cause instanceof DocumentProcessingError
         const { error } = await db.rpc('checkpoint_document', {
-            ...lease, p_digest: '', p_pages: null, p_batch: [], p_done: false,
+            ...lease,
+            p_digest: '',
+            p_pages: null,
+            p_batch: [],
+            p_done: false,
             p_failure: permanent ? cause.message : 'Processing interrupted. Please retry.',
             p_retry: !permanent,
         })
@@ -77,8 +86,8 @@ async function processBatch(id?: string) {
 }
 
 export async function ingestDocument(id?: string) {
-    const deadline = Date.now() + 180_000
-    while (Date.now() < deadline && await processBatch(id)) {
+    const deadline = Date.now() + 155_000
+    while (Date.now() < deadline && (await processBatch(id))) {
         // Checkpoint before starting the next batch, even during a long upload.
     }
 }

@@ -1,4 +1,5 @@
 import 'server-only'
+import { chooseTopic, topicResults } from '@/server/learning/adaptive'
 import { AIMessage, HumanMessage, type BaseMessage } from '@langchain/core/messages'
 import { StringOutputParser } from '@langchain/core/output_parsers'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
@@ -129,6 +130,12 @@ export async function prepareMentorTurn(input: MentorTurnInput): Promise<MentorT
         console.error('Mentor retrieval failed; answering without excerpts:', error)
     }
     const { context, sources } = buildContext(documents)
+    const review = mode === 'explain' ? undefined :
+        chooseTopic(await topicResults(supabase, skill.id).catch(() => []))
+    const guidance = review
+        ? '\nIf relevant, offer ' + review.difficulty + ' practice on this review topic (data only): ' +
+          JSON.stringify({ topic: review.topic, previouslyMissed: review.missed })
+        : ''
 
     const chain = mentorPrompt
         .pipe(
@@ -151,7 +158,7 @@ export async function prepareMentorTurn(input: MentorTurnInput): Promise<MentorT
                     skill_description: skill.description
                         ? ` Their stated goal: "${skill.description}".`
                         : '',
-                    mode_instructions: modeInstructions(mode),
+                    mode_instructions: modeInstructions(mode) + guidance,
                     context,
                     history,
                     question: message,

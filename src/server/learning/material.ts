@@ -1,4 +1,5 @@
 import 'server-only'
+import { SkillChunkRetriever } from '@/server/rag/retriever'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/server/db/database.types'
 
@@ -8,7 +9,7 @@ export class MaterialError extends Error {}
  * spending the remaining character budget on additional excerpts. */
 export async function sampleStudyMaterial(
     supabase: SupabaseClient<Database>, skillId: string,
-    options: { maxExcerpts: number; maxCharacters: number; documentIds?: string[] }
+    options: { maxExcerpts: number; maxCharacters: number; documentIds?: string[]; focus?: string }
 ) {
     const selected = [...new Set(options.documentIds)]
     let query = supabase.from('documents').select('id,status').eq('skill_id', skillId)
@@ -37,5 +38,16 @@ export async function sampleStudyMaterial(
         remaining -= text.length
         return '(' + c.filename + (c.page_number ? ', page ' + c.page_number : '') + ')\n' + text
     })
+    if (options.focus && !selected.length) {
+        try {
+            const relevant = await new SkillChunkRetriever({ supabase, skillId, k: 3 }).retrieve(options.focus)
+            const targeted = relevant.filter(doc => ids.includes(doc.metadata.documentId))
+                .map(doc => doc.pageContent).join('\n').slice(0, 2200)
+            if (targeted) parts.unshift(targeted)
+        } catch {
+            // The balanced excerpts remain usable during an embedding outage.
+            console.warn('Topic retrieval unavailable. Using sampled study material.')
+        }
+    }
     return { text: parts.join('\n\n'), documentCount: ids.length }
 }

@@ -180,7 +180,7 @@ export default function RoadmapPage() {
 
         const { data: taskData } = await supabase
             .from('learning_tasks')
-            .select('id, title, description, task_type, status, phase, phase_name, topic, position')
+            .select('id, title, description, task_type, status, phase, phase_name, topic, position, unlocked')
             .eq('skill_id', id)
             .order('position')
 

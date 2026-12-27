@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import Link from 'next/link'
 import { Loader2, TrendingUp, Award, Code, Activity } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/glass-panel';
 import { motion } from 'framer-motion';
@@ -119,10 +120,26 @@ export default function AnalyticsDashboard({ skillId }: AnalyticsProps) {
                     <Activity className="h-6 w-6" />
                 </div>
                 <h2 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    Performance Telemetry
+                    Learning progress
                 </h2>
             </motion.div>
 
+            {data.topics.length > 0 && (
+                <GlassPanel className="p-6">
+                    <h3 className="font-semibold text-lg">What to practise next</h3>
+                    <p className="text-sm text-gray-600">Average of the last five graded activities per topic. Each coding problem counts once.</p>
+                    {data.topics.map(row => (
+                        <div className="flex flex-wrap justify-between items-center gap-3 py-3 border-b border-gray-100" key={row.topic}>
+                            <div>
+                                <strong>{row.topic} · {Math.round(row.mastery * 100)}%</strong>
+                                <p className="text-sm text-gray-600">{row.attempts} graded · {row.difficulty} practice · {row.due ? 'Review due' : 'Review ' + new Date(row.reviewAt).toLocaleDateString()}</p>
+                            </div>
+                            <Link className="text-purple-700 font-semibold" href={'/skills/' + skillId + '?' + new URLSearchParams({ mode: 'coach', message: 'Coach me on ' + row.topic + ' with a ' + row.difficulty.toLowerCase() + ' practice example.' })}>Review with mentor</Link>
+                        </div>
+                    ))}
+                    <Link className="inline-block mt-4 text-purple-700 font-semibold" href={'/skills/' + skillId + '/quiz'}>Practise the next recommended topic</Link>
+                </GlassPanel>
+            )}
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <motion.div
@@ -138,12 +155,6 @@ export default function AnalyticsDashboard({ skillId }: AnalyticsProps) {
                         <p className="text-4xl font-mono font-bold text-gray-800 group-hover:text-purple-600 transition-colors">
                             {summary.total_quizzes}
                         </p>
-                        <div className="mt-4 h-1 w-full bg-gray-100 rounded-full overflow-hidden">
-                            <div
-                                className="h-full bg-gradient-to-r from-purple-500 to-pink-400 transition-all duration-500"
-                                style={{ width: `${Math.min((summary.total_quizzes / 10) * 100, 100)}%` }}
-                            />
-                        </div>
                     </GlassPanel>
                 </motion.div>
 
@@ -182,12 +193,6 @@ export default function AnalyticsDashboard({ skillId }: AnalyticsProps) {
                         <p className="text-4xl font-mono font-bold text-gray-800 group-hover:text-purple-600 transition-colors">
                             {summary.code_challenges_solved}
                         </p>
-                        <div className="mt-4 h-1 w-full bg-gray-100 rounded-full overflow-hidden">
-                            <div
-                                className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 transition-all duration-500"
-                                style={{ width: `${Math.min((summary.code_challenges_solved / 10) * 100, 100)}%` }}
-                            />
-                        </div>
                     </GlassPanel>
                 </motion.div>
             </div>
@@ -260,12 +265,6 @@ export default function AnalyticsDashboard({ skillId }: AnalyticsProps) {
                                     </div>
                                     <span className="text-2xl font-bold text-gray-800">{summary.total_quizzes}</span>
                                 </div>
-                                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                                    <div
-                                        className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-full transition-all duration-500"
-                                        style={{ width: `${Math.min((summary.total_quizzes / 10) * 100, 100)}%` }}
-                                    />
-                                </div>
                             </div>
 
                             {/* Roadmap Progress */}
@@ -307,12 +306,6 @@ export default function AnalyticsDashboard({ skillId }: AnalyticsProps) {
                                         <span className="text-gray-700 font-medium">Challenges Solved</span>
                                     </div>
                                     <span className="text-2xl font-bold text-gray-800">{summary.code_challenges_solved}</span>
-                                </div>
-                                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                                    <div
-                                        className="h-full bg-gradient-to-r from-pink-500 to-pink-400 rounded-full transition-all duration-500"
-                                        style={{ width: `${Math.min((summary.code_challenges_solved / 10) * 100, 100)}%` }}
-                                    />
                                 </div>
                             </div>
                         </div>

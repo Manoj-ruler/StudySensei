@@ -83,6 +83,8 @@ export interface QuizGenerateRequest {
 }
 
 export interface QuizGenerateResponse {
+    topic: string
+    difficulty: string
     quiz_id: string
     questions: QuizQuestion[]
     /** True when the questions were based on the learner's uploaded documents. */
@@ -139,7 +141,7 @@ export interface GenerateQuestionRequest {
     task_id?: string
     skill_id: string
     topic: string
-    difficulty: 'Easy' | 'Medium' | 'Hard'
+    difficulty: 'Auto' | 'Easy' | 'Medium' | 'Hard'
 }
 
 export interface GenerateQuestionResponse {
@@ -182,6 +184,7 @@ export interface ActivityRecord {
 }
 
 export interface SkillAnalyticsResponse {
+    topics: { topic: string; mastery: number; attempts: number; difficulty: string; reviewAt: string; due: boolean }[]
     summary: {
         total_quizzes: number
         /** Share of all quiz questions answered correctly, 0..1; null before the first quiz. */

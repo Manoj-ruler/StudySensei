@@ -1,4 +1,5 @@
 import 'server-only'
+import { chooseTopic, topicResults } from '@/server/learning/adaptive'
 import { assessmentTask } from '@/server/learning/task'
 import { ChatPromptTemplate } from '@langchain/core/prompts'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
@@ -76,7 +77,7 @@ const challengePrompt = ChatPromptTemplate.fromMessages([
 export async function generateChallenge(
     supabase: Client,
     user: User,
-    input: { taskId?: string; skillId: string; topic: string; difficulty: Difficulty }
+    input: { taskId?: string; skillId: string; topic: string; difficulty: Difficulty | 'Auto' }
 ): Promise<CodingQuestion> {
     const { data: skill } = await supabase
         .from('skills')
@@ -89,10 +90,14 @@ export async function generateChallenge(
     }
 
     const task = await assessmentTask(supabase, skill.id, 'challenge', input.taskId)
-    const topic = task?.topic ?? input.topic
+    const focus = input.difficulty === 'Auto'
+        ? chooseTopic(await topicResults(supabase, skill.id), task?.topic)
+        : undefined
+    const difficulty = input.difficulty === 'Auto' ? focus?.difficulty ?? 'Easy' : input.difficulty
+    const topic = task?.topic ?? focus?.topic ?? input.topic
     const admin = adminClient()
 
-    const material = await sampleStudyMaterial(supabase, skill.id, { maxExcerpts: 4, maxCharacters: 3500 })
+    const material = await sampleStudyMaterial(supabase, skill.id, { maxExcerpts: 4, maxCharacters: 3500, focus: topic })
 
     let generated: z.infer<typeof generatedChallengeSchema>
     try {
@@ -100,7 +105,7 @@ export async function generateChallenge(
             .pipe(structuredModel(generatedChallengeSchema, { temperature: 0.7, maxOutputTokens: 4096 }))
             .invoke({
                 topic: task ? skill.title + ' — ' + topic + ': ' + task.title : topic.slice(0, 200),
-                difficulty: input.difficulty,
+                difficulty,
                 skill_description: skill.description ? ` Learner's goal: "${skill.description}".` : '',
                 material_section: material.text
                     ? `Relate the problem to this material from the learner's documents where it fits:\n<material>\n${material.text}\n</material>`
@@ -189,7 +194,7 @@ export async function generateChallenge(
 
     const { data, error } = await admin.rpc('store_assessment', {
         p_owner: user.id, p_skill: skill.id, p_task: task?.id ?? null, p_kind: 'challenge',
-        p_topic: topic, p_level: input.difficulty, p_title: generated.title.trim().slice(0, 200),
+        p_topic: topic, p_level: difficulty, p_title: generated.title.trim().slice(0, 200),
         p_description: description, p_items: testCases.sort((a,b) => Number(a.is_hidden) - Number(b.is_hidden)),
     })
     if (error || !data) throw new CodingError('The challenge could not be saved. Please try again.', 500)

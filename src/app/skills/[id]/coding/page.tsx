@@ -41,7 +41,7 @@ const BOILERPLATE: Record<CodeLanguage, string> = {
     ].join('\n'),
 }
 
-const DIFFICULTIES = ['Easy', 'Medium', 'Hard'] as const
+const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard'] as const
 type Difficulty = (typeof DIFFICULTIES)[number]
 
 export default function CodingPage() {
@@ -57,7 +57,7 @@ export default function CodingPage() {
     const [running, setRunning] = useState(false)
     const [results, setResults] = useState<TestResult[] | null>(null)
     const [generating, setGenerating] = useState(false)
-    const [difficulty, setDifficulty] = useState<Difficulty>('Easy')
+    const [difficulty, setDifficulty] = useState<Difficulty>('Auto')
 
     const [supabase] = useState(() => createClient())
     const toast = useToast()

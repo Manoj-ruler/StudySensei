@@ -14,6 +14,7 @@ export interface RoadmapTask {
     phase_name: string
     topic: string | null
     position: number
+    unlocked: boolean | null
 }
 
 interface RoadmapTasksProps {
@@ -146,13 +147,15 @@ export default function RoadmapTasks({ skillId, tasks, onToggle }: RoadmapTasksP
                                                 )}
                                             </div>
 
-                                            <Link
+                                            {!task.unlocked && !done && ['quiz','challenge'].includes(task.task_type) ? (
+                                                <span className="text-xs text-gray-600">Pass the previous assessments to unlock</span>
+                                            ) : <Link
                                                 href={action.href}
                                                 className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition-colors"
                                             >
                                                 <Lightbulb className="h-3.5 w-3.5" />
                                                 {action.label}
-                                            </Link>
+                                            </Link>}
                                         </li>
                                     )
                                 })}

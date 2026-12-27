@@ -24,6 +24,7 @@ export default function QuizPage() {
     // Set once the server has graded the current question; holds the correct answer and explanation.
     const [result, setResult] = useState<QuizAnswerResponse | null>(null)
     const [checking, setChecking] = useState(false)
+    const [focus, setFocus] = useState('')
     const [score, setScore] = useState(0)
     const [quizCompleted, setQuizCompleted] = useState(false)
     const showExplanation = result !== null
@@ -63,6 +64,7 @@ export default function QuizPage() {
         try {
             const data = await api.quiz.generate({ skill_id: id, num_questions: 5, task_id: taskId })
             setQuestions(data.questions)
+            setFocus(data.topic + ' · ' + data.difficulty + (data.grounded ? ' · Using your documents' : ' · Topic only'))
             toast.success(`${data.questions.length} questions based on ${data.grounded ? 'your documents' : 'your topic only'}.`)
         } catch (error) {
             const message = errorMessage(error, 'Failed to generate quiz. Please try again.')
@@ -265,6 +267,7 @@ export default function QuizPage() {
                         <h2 className="text-2xl font-bold text-gray-900 mb-2">Quiz Completed!</h2>
                         <p className="text-gray-600 mb-8">
                             You got {score} out of {questions.length} questions correct.
+                            {taskId && (percentage >= 80 ? ' Roadmap assessment passed.' : ' Review the explanations and retry for 80%.')}
                         </p>
 
                         <div className="space-y-3">
@@ -385,6 +388,7 @@ export default function QuizPage() {
                         />
                     </div>
 
+                    <p className="mb-3 text-sm font-semibold text-purple-700">{focus}</p>
                     {/* Question Card */}
                     <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-lg mb-6">
                         <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-8 leading-relaxed">

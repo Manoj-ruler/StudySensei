@@ -47,3 +47,18 @@ test('coding task requires a passing submission',async()=>{
         expect(await status(coding)).toEqual({status:verdict==='passed'?'done':'todo'})
     }
 })
+
+test('aggregates performance per owner and topic without leaking missed questions',async()=>{
+    const sql=`select topic,attempts,mastery::float,cardinality(missed) mistakes from topic_results('${SKILL_A}')`
+    expect(await db.as(USER_A,()=>db.rows(sql))).toEqual([{topic:'Loops',attempts:4,mastery:0.6,mistakes:3}])
+    expect(await db.as(USER_B,()=>db.rows(sql))).toEqual([])
+})
+test('passing the previous phase unlocks the next assessment',async()=>{
+    await db.exec(`update learning_tasks set phase=2,status='todo' where id='${coding}';
+        update learning_tasks set status='todo' where id='${quiz}'`)
+    const unlocked=()=>db.one(`select unlocked from learning_tasks where id='${coding}'`)
+    expect(await unlocked()).toEqual({unlocked:false})
+    await expect(store(coding,'challenge',[{input:'a',expected_output:'b',is_hidden:false}])).rejects.toThrow()
+    await db.exec(`update learning_tasks set status='done' where id='${quiz}'`)
+    expect(await unlocked()).toEqual({unlocked:true})
+})

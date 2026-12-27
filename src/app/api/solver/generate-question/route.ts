@@ -13,7 +13,7 @@ const bodySchema = z.object({
     skill_id: z.uuid(),
     task_id: z.uuid().optional(),
     topic: z.string().trim().min(1).max(200),
-    difficulty: z.enum(['Easy', 'Medium', 'Hard']),
+    difficulty: z.enum(['Auto', 'Easy', 'Medium', 'Hard']),
 })
 
 export const POST = withUser(async (request, { user, supabase }) => {

@@ -941,6 +941,10 @@ export type Database = {
       }
     }
     Functions: {
+      topic_results: {
+        Args: { p_skill: string }
+        Returns: { topic: string; attempts: number; mastery: number; last_attempt: string; missed: string[] }[]
+      }
       store_assessment: {
         Args: { p_owner: string; p_skill: string; p_task: string | null; p_kind: string; p_topic: string; p_level: string; p_title: string; p_description: string; p_items: Json }
         Returns: Json

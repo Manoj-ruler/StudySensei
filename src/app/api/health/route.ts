@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { SANDBOX_PROVIDERS } from '@/server/sandbox'
+import { SANDBOX_PROVIDERS, sandboxProvider } from '@/server/sandbox'
 
 // Always evaluated at request time: it reports the running server's configuration.
 export const dynamic = 'force-dynamic'
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
  * makes no calls to Supabase, Gemini or the sandbox.
  */
 export function GET() {
-    const sandbox = (process.env.SANDBOX_PROVIDER ?? 'judge0').toLowerCase()
+    const sandbox = sandboxProvider()
 
     const checks = {
         supabase_url: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),

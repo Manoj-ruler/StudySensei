@@ -201,6 +201,10 @@ export default function RoadmapPage() {
     }, [hasUnfinishedDocuments, fetchData])
 
     const handleGenerateRoadmap = async () => {
+        if (generating) return
+        if ((tasks.length || skill?.roadmap) && !window.confirm(
+            'Regenerate this roadmap? Unstarted generated tasks will be replaced. Completed, in-progress and manually added tasks will be kept.'
+        )) return
         setGenerating(true)
         try {
             const data = await api.roadmap.generate({ skill_id: id, document_ids: selectedDocs })
@@ -450,7 +454,7 @@ export default function RoadmapPage() {
                                 <div className="bg-gradient-to-br from-white to-purple-50/50 rounded-2xl border-2 border-purple-200 shadow-xl p-8">
                                     <div className="text-center mb-4">
                                         <h3 className="text-lg font-bold text-gray-900 mb-2">Want a Fresh Perspective?</h3>
-                                        <p className="text-sm text-gray-600">Generate a new roadmap with updated insights</p>
+                                        <p className="text-sm text-gray-600">Keep your progress and replace unstarted generated tasks</p>
                                     </div>
                                     <button
                                         onClick={handleGenerateRoadmap}

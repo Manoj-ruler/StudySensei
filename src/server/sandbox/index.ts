@@ -1,10 +1,11 @@
 import 'server-only'
+import { VercelExecutor } from './vercel'
 import { Judge0Executor } from './judge0'
 import { MockExecutor } from './mock'
 import { PistonExecutor } from './piston'
 import { SandboxUnavailableError, type CodeExecutor, type ExecutionLimits } from './types'
 
-export const SANDBOX_PROVIDERS = ['judge0', 'piston', 'mock'] as const
+export const SANDBOX_PROVIDERS = ['vercel', 'judge0', 'piston', 'mock'] as const
 export type SandboxProvider = (typeof SANDBOX_PROVIDERS)[number]
 
 /** Limits applied to every learner submission. */
@@ -20,12 +21,18 @@ function numberFromEnv(name: string): number | undefined {
     return Number.isInteger(value) && value > 0 ? value : undefined
 }
 
+export function sandboxProvider() {
+    const defaultProvider = process.env.VERCEL === '1' && !process.env.JUDGE0_URL && !process.env.JUDGE0_API_KEY
+        ? 'vercel' : 'judge0'
+    return (process.env.SANDBOX_PROVIDER ?? defaultProvider).toLowerCase()
+}
+
 let cached: CodeExecutor | null = null
 
 /**
  * The configured sandbox. Selected entirely by environment variables:
  *
- *   SANDBOX_PROVIDER   judge0 (default) | piston | mock
+ *   SANDBOX_PROVIDER   vercel (on Vercel) | judge0 (elsewhere) | piston | mock
  *   JUDGE0_URL         default https://ce.judge0.com (the public Community Edition instance)
  *   JUDGE0_API_KEY     optional; for self-hosted (X-Auth-Token) or RapidAPI-hosted instances
  *   JUDGE0_PYTHON_LANGUAGE_ID / JUDGE0_JAVASCRIPT_LANGUAGE_ID   optional pins
@@ -35,8 +42,11 @@ let cached: CodeExecutor | null = null
 export function getExecutor(): CodeExecutor {
     if (cached) return cached
 
-    const provider = (process.env.SANDBOX_PROVIDER ?? 'judge0').toLowerCase()
+    const provider = sandboxProvider()
     switch (provider) {
+        case 'vercel':
+            cached = new VercelExecutor()
+            break
         case 'judge0':
             cached = new Judge0Executor({
                 baseUrl: process.env.JUDGE0_URL ?? 'https://ce.judge0.com',

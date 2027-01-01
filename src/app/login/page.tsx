@@ -10,7 +10,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <LoginForm
-      initialError={error === 'auth' ? 'Sign-in could not be completed. Please try again.' : null}
+      initialError={error === 'recovery'
+          ? 'This reset link is invalid or expired. Request another link and open it in the same browser.'
+          : error === 'auth' ? 'Sign-in could not be completed. Please try again.' : null}
       redirectTo={safeRedirectPath(next)}
     />
   )

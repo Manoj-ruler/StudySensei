@@ -76,7 +76,8 @@ variable:
 
 | `SANDBOX_PROVIDER` | Notes |
 |---|---|
-| `judge0` (default) | Defaults to the public Community Edition instance; set `JUDGE0_URL` / `JUDGE0_API_KEY` for your own |
+| `vercel` | Default on Vercel without explicit Judge0 configuration. Uses project OIDC and a separate disposable, offline Sandbox per case. |
+| `judge0` (default elsewhere) | Defaults to the public Community Edition instance; set `JUDGE0_URL` / `JUDGE0_API_KEY` for your own |
 | `piston` | For a self-hosted Piston instance (`PISTON_URL`) |
 | `mock` | Runs nothing; for tests and UI work. Refused in production |
 
@@ -122,10 +123,11 @@ Run the files in `supabase/migrations/` **in order** in the Supabase SQL editor.
 | `0005` | Coding challenge integrity |
 | `0006` | Rate limiting and input length limits |
 | `0007` | Storage size and type limits |
+| `0008` | Atomic roadmap replacement retaining existing progress |
 
 On a new project, also enable the `vector` extension (the baseline does this)
 and, under Authentication, enable the Email and Google providers and add
-`http://localhost:3000/auth/callback` to the redirect allow-list.
+`http://localhost:3000/auth/callback` and `http://localhost:3000/auth/recovery` to the redirect allow-list.
 
 ### 4. Run
 
@@ -198,7 +200,7 @@ npx supabase gen types typescript --project-id <project-ref> --schema public > s
 
 1. Import the repository.
 2. Set the environment variables from `env.template` (all environments).
-3. Add your production URL plus `/auth/callback` to the Supabase redirect allow-list.
+3. Set the Supabase Site URL to the production origin. Allow the exact paths `/auth/callback` and `/auth/recovery` on that origin. Open password reset links in the browser that requested them.
 
 Uploads go directly from the browser to Supabase Storage, so the platform's
 request-size limit does not apply to documents. Document processing and code
@@ -236,8 +238,7 @@ monitoring service.
 
 ## Known limitations
 
-- **Public sandbox by default.** The default Judge0 instance is shared, rate
-  limited, and operated by a third party. Use your own for real traffic.
+- **Sandbox capacity.** Vercel Sandbox requires project OIDC and consumes sandbox quota on both generation and grading. On paid plans usage may cost money. Each test runs in its own VM. Judge0 Community Edition is shared and rate limited. Pick an explicit provider to override automatic selection.
 - **Free-tier model limits.** Gemini's free tier allows 100 embedding items per
   minute, so long documents take several minutes to process.
 - **Scanned PDFs are not supported.** There is no OCR; image-only documents

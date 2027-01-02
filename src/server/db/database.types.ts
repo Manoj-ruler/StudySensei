@@ -920,6 +920,10 @@ export type Database = {
       }
     }
     Functions: {
+      refresh_study_roadmap: {
+        Args: { p_skill: string; p_markdown: string; p_tasks: Json }
+        Returns: number
+      }
       answer_quiz_question: {
         Args: { p_answer: number; p_question_id: string }
         Returns: {

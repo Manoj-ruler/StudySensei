@@ -12,7 +12,7 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ initialError, redirectTo }: LoginFormProps) {
-  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin')
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup' | 'recover'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -26,6 +26,24 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
   // The callback URL is kept exactly as registered in the Supabase redirect allow-list,
   // so email-confirmation and OAuth sign-ins land on the default page.
   const callbackUrl = () => `${location.origin}/auth/callback`
+
+  const handleRecovery = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setLoading(true)
+    setSuccess(null)
+    setError(null)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: location.origin + '/auth/recovery',
+      })
+      if (error) throw error
+      setSuccess('If an account exists, check your email. Open the link in this browser to set a new password.')
+    } catch {
+      setError('Could not request a reset. Wait a moment and try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -139,8 +157,8 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
 
           {/* Header */}
           <div className="px-8 pt-8 pb-6 text-center">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back</h1>
-            <p className="text-gray-600 text-sm">Please sign in or register a new account</p>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">{activeTab === 'recover' ? 'Reset your password' : 'Welcome back'}</h1>
+            <p className="text-gray-600 text-sm">{activeTab === 'recover' ? 'Enter the email you used to register.' : 'Please sign in or register a new account'}</p>
           </div>
 
           {/* Tabs */}
@@ -181,7 +199,7 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
 
           {/* Form */}
           <div className="px-8 py-6">
-            <form onSubmit={activeTab === 'signin' ? handleSignIn : handleSignUp} className="space-y-4">
+            <form onSubmit={activeTab === 'recover' ? handleRecovery : activeTab === 'signin' ? handleSignIn : handleSignUp} className="space-y-4">
 
               {activeTab === 'signup' && (
                 <div className="relative">
@@ -210,7 +228,7 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
                 />
               </div>
 
-              <div className="relative">
+              {activeTab !== 'recover' && <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   type="password"
@@ -220,7 +238,7 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-              </div>
+              </div>}
 
               {activeTab === 'signup' && (
                 <div className="relative">
@@ -240,6 +258,13 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
                 <div className="text-right">
                   <button
                     type="button"
+                    onClick={() => {
+                      setPassword('')
+                      setConfirmPassword('')
+                      setError(null)
+                      setSuccess(null)
+                      setActiveTab('recover')
+                    }}
                     className="text-sm text-purple-600 hover:text-purple-700 font-medium transition-colors"
                   >
                     Forgot password?
@@ -265,7 +290,7 @@ export default function LoginForm({ initialError, redirectTo }: LoginFormProps) 
                 className="w-full bg-gradient-to-r from-purple-600 via-purple-600 to-pink-600 text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-purple-500/30 hover:shadow-xl hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center border border-purple-400/20"
               >
                 {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                {activeTab === 'signin' ? 'Sign in' : 'Sign up'}
+                {activeTab === 'recover' ? 'Send reset link' : activeTab === 'signin' ? 'Sign in' : 'Sign up'}
               </button>
             </form>
 

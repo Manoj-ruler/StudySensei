@@ -71,6 +71,9 @@ export async function evaluateSubmission(
         throw error
     }
 
+    if (executions.length !== cases.length || executions.some(run => run.status === 'sandbox_error')) {
+        throw new CodingError('The sandbox could not finish all tests. No grade was recorded.', 503)
+    }
     const results = cases.map((testCase, index) => gradeCase(testCase, executions[index]))
     const status = submissionStatus(results, executions)
     const passedTests = results.filter((result) => result.passed).length
@@ -96,7 +99,7 @@ export async function evaluateSubmission(
         // Already stripped of hidden inputs and outputs by gradeCase().
         results: JSON.parse(JSON.stringify(results)),
     })
-    if (saveError) console.error('Submission could not be saved:', saveError.message)
+    if (saveError) throw new CodingError('The result could not be saved. Please retry.', 500)
 
     // One progress record per challenge, on the first passing submission.
     if (status === 'passed' && (earlierPasses ?? 0) === 0 && question.skill_id) {

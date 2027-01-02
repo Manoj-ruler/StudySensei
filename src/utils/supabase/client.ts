@@ -1,13 +1,9 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { Database } from '@/server/db/database.types'
+import { publicSupabaseConfig } from './config'
 
 export function createClient() {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-    if (!url || !key) {
-        console.error('Supabase Env Vars Missing:', { url: !!url, key: !!key })
-    }
-
-    return createBrowserClient<Database>(url!, key!)
+    const config = publicSupabaseConfig()
+    if (!config) throw new Error('Supabase public configuration is unavailable.')
+    return createBrowserClient<Database>(config.url, config.key)
 }

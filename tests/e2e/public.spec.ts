@@ -106,3 +106,26 @@ test('the content security policy blocks remote images and scripts in the page',
     expect(blocked.some((directive) => directive.startsWith('img-src'))).toBe(true)
     expect(blocked.some((directive) => directive.startsWith('script-src'))).toBe(true)
 })
+
+test('password recovery sends a PKCE request with the same-origin callback', async ({ page }) => {
+    let destination: string | null = null
+    await page.route('**/auth/v1/recover**', async route => {
+        destination = new URL(route.request().url()).searchParams.get('redirect_to')
+        await route.fulfill({ json: {} })
+    })
+    await page.goto('/login')
+    await page.getByRole('button', { name: 'Forgot password?' }).click()
+    await expect(page.getByPlaceholder('password')).toHaveCount(0)
+    await page.getByPlaceholder('e-mail').fill('learner@example.invalid')
+    await page.getByRole('button', { name: 'Send reset link' }).click()
+    await expect(page.getByText(/If an account exists/)).toBeVisible()
+    expect(destination).toBe(new URL('/auth/recovery', page.url()).href)
+})
+
+test('missing recovery code and signed-out password changes show recovery instructions', async ({ page }) => {
+    for (const url of ['/auth/recovery', '/update-password']) {
+        await page.goto(url)
+        await expect(page).toHaveURL(/login\?error=recovery/)
+        await expect(page.getByText(/reset link is invalid or expired/)).toBeVisible()
+    }
+})

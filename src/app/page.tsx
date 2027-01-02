@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { publicSupabaseConfig } from '@/utils/supabase/config'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
 import { GraduationCap, Sparkles, Target, Code, ArrowRight, LogOut, Brain, Zap, Trophy } from 'lucide-react'
@@ -11,18 +12,20 @@ import { motion } from 'framer-motion'
 export default function Home() {
   const [user, setUser] = useState<User | null>(null)
   const router = useRouter()
-  const supabase = createClient()
+  const configured = Boolean(publicSupabaseConfig())
 
   useEffect(() => {
+    if (!configured) return
+    const supabase = createClient()
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       setUser(user)
     }
     getUser()
-  }, [supabase])
+  }, [configured])
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut()
+    await createClient().auth.signOut()
     router.push('/login')
     router.refresh()
   }
@@ -43,15 +46,15 @@ export default function Home() {
 
       {/* Navigation Bar - Transparent and Integrated */}
       <nav className="relative z-20">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <GraduationCap className="h-6 w-6 text-purple-600" />
-            <span className="text-xl font-bold text-gray-900">StudySensei</span>
+            <span className="text-lg sm:text-xl font-bold text-gray-900">StudySensei</span>
           </div>
 
           {user ? (
             <div className="flex items-center gap-6">
-              <Link href="#features" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">
+              <Link href="#features" className="hidden sm:inline text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">
                 Features
               </Link>
               <button
@@ -64,15 +67,15 @@ export default function Home() {
             </div>
           ) : (
             <div className="flex items-center gap-6">
-              <Link href="#features" className="text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">
+              <Link href="#features" className="hidden sm:inline text-gray-600 hover:text-gray-900 transition-colors text-sm font-medium">
                 Features
               </Link>
-              <Link href="/login">
-                <button className="group px-6 py-2.5 bg-white/20 backdrop-blur-md text-gray-900 rounded-xl transition-all duration-300 text-sm font-semibold flex items-center gap-2 shadow-xl shadow-purple-500/40 hover:shadow-2xl hover:shadow-purple-500/50 hover:-translate-y-0.5 border border-purple-400/30 hover:border-purple-500/50 hover:bg-white/30">
+              {configured && <Link href="/login">
+                <button className="group whitespace-nowrap px-3 sm:px-6 py-2.5 bg-white/20 backdrop-blur-md text-gray-900 rounded-xl transition-all duration-300 text-sm font-semibold flex items-center gap-2 shadow-xl shadow-purple-500/40 hover:shadow-2xl hover:shadow-purple-500/50 hover:-translate-y-0.5 border border-purple-400/30 hover:border-purple-500/50 hover:bg-white/30">
                   Get Started
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
                 </button>
-              </Link>
+              </Link>}
             </div>
           )}
         </div>
@@ -105,7 +108,7 @@ export default function Home() {
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </button>
             </Link>
-          ) : (
+          ) : configured ? (
             <Link href="/login">
               <button className="group relative px-10 py-4 bg-white/20 backdrop-blur-md text-gray-900 rounded-2xl transition-all duration-300 text-base font-semibold inline-flex items-center gap-3 shadow-2xl shadow-purple-500/50 hover:shadow-[0_20px_60px_-15px_rgba(168,85,247,0.6)] hover:-translate-y-1 border border-purple-400/30 hover:border-purple-500/50 hover:bg-white/30">
                 <Sparkles className="h-5 w-5 group-hover:rotate-12 transition-transform" />
@@ -113,6 +116,10 @@ export default function Home() {
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </button>
             </Link>
+          ) : (
+            <p role="status" className="mx-auto max-w-md rounded-xl bg-amber-50 px-5 py-4 text-amber-950">
+              Sign-in is temporarily unavailable. Please try again later.
+            </p>
           )}
         </motion.div>
 
@@ -232,7 +239,7 @@ export default function Home() {
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </button>
               </Link>
-            ) : (
+            ) : configured ? (
               <Link href="/login">
                 <button className="group relative px-10 py-4 bg-white/20 backdrop-blur-md text-gray-900 rounded-2xl transition-all duration-300 text-base font-semibold inline-flex items-center gap-3 shadow-2xl shadow-purple-500/50 hover:shadow-[0_20px_60px_-15px_rgba(168,85,247,0.6)] hover:-translate-y-1 border border-purple-400/30 hover:border-purple-500/50 hover:bg-white/30">
                   <Sparkles className="h-5 w-5 group-hover:rotate-12 transition-transform" />
@@ -240,7 +247,7 @@ export default function Home() {
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </button>
               </Link>
-            )}
+            ) : null}
           </div>
         </motion.div>
       </div>

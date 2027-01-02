@@ -1,3 +1,4 @@
+import { publicSupabaseConfig } from '@/utils/supabase/config'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -6,11 +7,22 @@ import { NextResponse, type NextRequest } from 'next/server'
 const PROTECTED_PREFIXES = ['/dashboard', '/skills']
 
 export async function proxy(request: NextRequest) {
+    const path = request.nextUrl.pathname
+    if (path === '/api/health') return NextResponse.next()
+    const config = publicSupabaseConfig()
+    if (!config) {
+        if (path === '/') return NextResponse.next()
+        const options = { status: 503, headers: { 'Cache-Control': 'no-store' } }
+        const message = 'Sign-in is temporarily unavailable. Please try again later.'
+        return path.startsWith('/api/')
+            ? NextResponse.json({ error: { code: 'UNAVAILABLE', message } }, options)
+            : new NextResponse(message, options)
+    }
     let response = NextResponse.next({ request })
 
     const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        config.url,
+        config.key,
         {
             cookies: {
                 getAll() {
